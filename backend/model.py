@@ -23,4 +23,17 @@ class Head(nn.Module):
         wei = F.softmax(wei, dim=-1)
         wei = self.dropout(wei)
         v = self.value(x)  # (B, T, hs)
-        return wei @ v     # (B, T, hs)        
+        return wei @ v     # (B, T, hs)  
+
+class MultiHeadAttention(nn.Module):
+    """Multiple heads of self-attention running in parallel."""
+
+    def __init__(self, n_embd: int, num_heads: int, head_size: int, block_size: int, dropout: float):
+        super().__init__()
+        self.heads = nn.ModuleList(
+            [Head(n_embd, head_size, block_size, dropout) for _ in range(num_heads)]
+        )
+        self.proj = nn.Linear(head_size * num_heads, n_embd)
+        self.dropout = nn.Dropout(dropout)
+    
+          

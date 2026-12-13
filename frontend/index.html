@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TinyGPT — Character-Level Shakespeare Generator</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>TinyGPT</h1>
+        <p class="subtitle">Character-level Transformer trained on Shakespeare</p>
+      </div>
+      <span id="status-badge" class="badge">Connecting...</span>
+    </header>
+
+    <section class="card">
+      <div class="row-between">
+        <label for="prompt-input" class="label">Starting Prompt (optional)</label>
+        <div class="presets">
+          <button type="button" class="chip" data-prompt="FIRST CITIZEN:\n">First Citizen</button>
+          <button type="button" class="chip" data-prompt="KING RICHARD III:\n">King Richard III</button>
+          <button type="button" class="chip" data-prompt="">Blank Seed</button>
+        </div>
+      </div>
+
+      <textarea
+        id="prompt-input"
+        rows="4"
+        placeholder="Type a starting line like 'ROMEO:\n' or leave blank to generate from scratch..."
+      ></textarea>
+
+      <div class="controls">
+        <div class="control">
+          <div class="row-between">
+            <label for="tokens-slider" class="label">Max New Tokens</label>
+            <span id="tokens-value" class="value">300</span>
+          </div>
+          <input id="tokens-slider" type="range" min="20" max="1000" step="10" value="300" />
+        </div>
+
+        <div class="control">
+          <div class="row-between">
+            <label for="temp-slider" class="label">Temperature</label>
+            <span id="temp-value" class="value">0.80</span>
+          </div>
+          <input id="temp-slider" type="range" min="0.10" max="1.50" step="0.05" value="0.80" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="generate-btn" type="button" class="btn-primary">Generate Text</button>
+        <button id="clear-btn" type="button" class="btn-secondary">Clear Output</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <h2 class="section-title">Generated Output</h2>
+        <span id="meta-info" class="muted"></span>
+      </div>
+      <pre id="output-box" class="output-box"><span class="muted">Your generated Shakespearean text will appear here...</span></pre>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

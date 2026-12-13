@@ -69,3 +69,12 @@ def serve_home():
     if not index_file.exists():
         raise HTTPException(status_code=404, detail="frontend/index.html not found")
     return FileResponse(index_file)
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok",
+        "device": state.get("device"),
+        "vocab_size": state.get("vocab_size"),
+        "block_size": state.get("block_size"),
+    }

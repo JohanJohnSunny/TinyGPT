@@ -78,3 +78,38 @@ def health_check():
         "vocab_size": state.get("vocab_size"),
         "block_size": state.get("block_size"),
     }
+
+@app.post("/generate")
+def generate_text(req: GenerateRequest):
+    model: GPTLanguageModel | None = state.get("model")
+    stoi: dict[str, int] | None = state.get("stoi")
+    itos: dict[int, str] | None = state.get("itos")
+    device: str | None = state.get("device")
+
+    if model is None or stoi is None or itos is None or device is None:
+        raise HTTPException(status_code=503, detail="Model is not loaded")
+
+    # Keep only characters known to the trained vocabulary so stoi[c] never KeyErrors
+    filtered_prompt = "".join(ch for ch in req.prompt if ch in stoi)
+
+    if filtered_prompt:
+        input_ids = [stoi[ch] for ch in filtered_prompt]
+        context = torch.tensor([input_ids], dtype=torch.long, device=device)
+    else:
+        # Start from token 0 if prompt is empty or contains only unknown characters
+        context = torch.zeros((1, 1), dtype=torch.long, device=device)
+
+    output_ids = model.generate(
+        context,
+        max_new_tokens=req.max_new_tokens,
+        temperature=req.temperature,
+    )[0].tolist()
+
+    full_text = "".join(itos[i] for i in output_ids)
+    generated_only = full_text[len(filtered_prompt):] if filtered_prompt else full_text
+
+    return {
+        "prompt_used": filtered_prompt,
+        "generated_text": generated_only,
+        "full_text": full_text,
+    }

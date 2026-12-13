@@ -13,6 +13,8 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CHECKPOINT_DIR = ROOT_DIR / "checkpoints"
 FRONTEND_DIR = ROOT_DIR / "frontend"
 
+state: dict = {}
+
 class GenerateRequest(BaseModel):
     prompt: str = Field(default="", max_length=2000)
     max_new_tokens: int = Field(default=300, ge=1, le=2000)

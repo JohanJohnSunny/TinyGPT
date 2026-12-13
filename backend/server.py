@@ -62,3 +62,10 @@ app = FastAPI(title="TinyGPT API", lifespan=lifespan)
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+@app.get("/")
+def serve_home():
+    index_file = FRONTEND_DIR / "index.html"
+    if not index_file.exists():
+        raise HTTPException(status_code=404, detail="frontend/index.html not found")
+    return FileResponse(index_file)

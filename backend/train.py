@@ -19,3 +19,11 @@ N_HEAD = 6
 N_LAYER = 6
 DROPOUT = 0.2
 SEED = 1337
+
+def get_batch(split: str, train_data: torch.Tensor, val_data: torch.Tensor, device: str):
+    """Sample a batch of input sequences x and next-token targets y of shape (B, T)."""
+    data = train_data if split == "train" else val_data
+    ix = torch.randint(len(data) - BLOCK_SIZE, (BATCH_SIZE,))
+    x = torch.stack([data[i : i + BLOCK_SIZE] for i in ix])
+    y = torch.stack([data[i + 1 : i + BLOCK_SIZE + 1] for i in ix])
+    return x.to(device), y.to(device)

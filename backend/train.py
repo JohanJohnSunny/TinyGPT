@@ -27,3 +27,18 @@ def get_batch(split: str, train_data: torch.Tensor, val_data: torch.Tensor, devi
     x = torch.stack([data[i : i + BLOCK_SIZE] for i in ix])
     y = torch.stack([data[i + 1 : i + BLOCK_SIZE + 1] for i in ix])
     return x.to(device), y.to(device)
+
+@torch.no_grad()
+def estimate_loss(model: GPTLanguageModel, train_data: torch.Tensor, val_data: torch.Tensor, device: str):
+    """Estimate average train and validation loss without updating weights."""
+    out = {}
+    model.eval()
+    for split in ["train", "val"]:
+        losses = torch.zeros(EVAL_ITERS)
+        for k in range(EVAL_ITERS):
+            xb, yb = get_batch(split, train_data, val_data, device)
+            _, loss = model(xb, yb)
+            losses[k] = loss.item()
+        out[split] = losses.mean().item()
+    model.train()
+    return out

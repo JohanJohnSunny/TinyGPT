@@ -12,6 +12,7 @@ from backend.model import GPTLanguageModel
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CHECKPOINT_DIR = ROOT_DIR / "checkpoints"
 FRONTEND_DIR = ROOT_DIR / "frontend"
+LEARNED_PROMPTS_PATH = ROOT_DIR / "data" / "learned_prompts.txt"
 
 state: dict = {}
 
@@ -109,6 +110,10 @@ def generate_text(req: GenerateRequest):
 
     full_text = "".join(itos[i] for i in output_ids)
     generated_only = full_text[len(filtered_prompt):] if filtered_prompt else full_text
+    if filtered_prompt.strip():
+        LEARNED_PROMPTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with LEARNED_PROMPTS_PATH.open("a", encoding="utf-8") as f:
+            f.write(f"Prompt: {filtered_prompt.strip()}\nResponse: {generated_only.strip()}\n\n")
 
     return {
         "prompt_used": filtered_prompt,

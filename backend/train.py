@@ -10,15 +10,15 @@ DATA_PATH = ROOT_DIR / "data" / "input.txt"
 CHECKPOINT_DIR = ROOT_DIR / "checkpoints"
 
 # Hyperparameters (adjust n_embd, n_layer, max_iters for faster CPU testing)
-BATCH_SIZE = 64
-BLOCK_SIZE = 256
-MAX_ITERS = 5000
+BATCH_SIZE = 32
+BLOCK_SIZE = 128
+MAX_ITERS = 1500
 EVAL_INTERVAL = 500
 LEARNING_RATE = 3e-4
 EVAL_ITERS = 200
-N_EMBD = 384
-N_HEAD = 6
-N_LAYER = 6
+N_EMBD = 128
+N_HEAD = 4
+N_LAYER = 4
 DROPOUT = 0.2
 SEED = 1337
 

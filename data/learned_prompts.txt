@@ -1,0 +1,479 @@
+Question: What is TinyGPT?
+Answer: TinyGPT is a character-level decoder-only Generative Pre-trained Transformer built from scratch in PyTorch, trained locally on custom text corpora, and served through a FastAPI backend with an interactive browser frontend.
+
+Question: Who created TinyGPT?
+Answer: TinyGPT was built by Johan John Sunny as a full-stack deep learning project inspired by Andrej Karpathy's nanoGPT lecture implementation and Neural Networks: Zero to Hero series.
+
+Question: How does TinyGPT process text?
+Answer: TinyGPT uses character-level tokenization. Every unique character in the training corpus is mapped to an integer index using a lookup dictionary called stoi, and generated integer indices are mapped back into characters using itos.
+
+Question: Why does TinyGPT use character-level tokenization instead of BPE?
+Answer: Character-level tokenization keeps the vocabulary compact, avoids external tokenizer dependencies, and makes every tensor operation—from embedding lookup to next-character softmax sampling—transparent and easy to inspect.
+
+Question: What is the architecture of TinyGPT?
+Answer: TinyGPT is a decoder-only Transformer composed of a token embedding table, a learned positional embedding table, a stack of causal Transformer blocks, a final LayerNorm, and a linear language modeling head that projects hidden states into vocabulary logits.
+
+Question: What happens inside a single self-attention head?
+Answer: Inside a single Head module, input embeddings are projected into key, query, and value vectors. Attention scores are computed via scaled dot-product multiplication, masked with a lower-triangular matrix so tokens only see past positions, normalized with softmax, regularized with dropout, and multiplied by the value vectors.
+
+Question: Why are attention scores scaled by the square root of the head size?
+Answer: Scaling dot-product scores by head_size to the power of negative zero point five prevents large dot products from pushing softmax into regions with tiny gradients, keeping training stable.
+
+Question: What is causal masking in TinyGPT?
+Answer: Causal masking uses a lower-triangular matrix of ones and zeros called tril. Any position above the diagonal is filled with negative infinity before softmax, ensuring that token t can only attend to positions less than or equal to t and never peek at future tokens.
+
+Question: How does MultiHeadAttention work?
+Answer: MultiHeadAttention runs multiple Head modules in parallel so the model can attend to different character, spacing, and syntactic patterns simultaneously, concatenates their outputs along the channel dimension, and projects them back to n_embd.
+
+Question: What does the FeedForward layer do in a Transformer block?
+Answer: After self-attention lets tokens communicate across positions, the position-wise FeedForward network processes each token independently by expanding its width by a factor of four, applying a ReLU activation, projecting back to n_embd, and applying dropout.
+
+Question: Why do Transformer blocks use residual connections and LayerNorm?
+Answer: Residual skip connections add the input of a sub-layer directly to its output so gradients flow cleanly through deep networks, while pre-norm LayerNorm stabilizes activation scales before attention and feed-forward layers.
+
+Question: How are weights initialized in GPTLanguageModel?
+Answer: Linear and embedding weights are initialized from a normal distribution with mean zero and standard deviation zero point zero two, and any linear biases are initialized to zero.
+
+Question: What is block_size in TinyGPT?
+Answer: block_size is the maximum context window length, measured in characters, that the Transformer can attend to at once during training and generation.
+
+Question: What happens if a prompt is longer than block_size during generation?
+Answer: During generation, TinyGPT crops the context tensor to the most recent block_size tokens using idx[:, -self.block_size:] so the sequence length never exceeds the size of the positional embedding table.
+
+Question: How does TinyGPT calculate training loss?
+Answer: During the forward pass with targets provided, logits are flattened to shape B times T by vocab_size, targets are flattened to B times T, and PyTorch's cross_entropy function computes the negative log-likelihood loss over the next-character predictions.
+
+Question: What optimizer is used to train TinyGPT?
+Answer: TinyGPT is trained using the AdamW optimizer, which combines adaptive moment estimation with decoupled weight decay to update model parameters smoothly.
+
+Question: How does get_batch create training examples?
+Answer: get_batch selects random starting indices across the dataset and slices sequences of length block_size as inputs x alongside sequences shifted right by one character as targets y, teaching the model to predict the next character at every position simultaneously.
+
+Question: Why does train.py split data into train and validation sets?
+Answer: Splitting the corpus into ninety percent training data and ten percent validation data allows estimate_loss to measure whether the model is generalizing to unseen text rather than merely memorizing the training split.
+
+Question: What does estimate_loss do?
+Answer: estimate_loss switches the model to eval mode to disable dropout, averages cross-entropy loss across multiple random batches from both train and validation splits without tracking gradients, and then switches the model back to train mode.
+
+Question: What files are saved after training finishes?
+Answer: Training saves the learned model weights to checkpoints/gpt_model.pt and writes the sorted character list along with model hyperparameters to checkpoints/vocab.json.
+
+Question: How does temperature affect text generation?
+Answer: Temperature divides the final-step logits before softmax. A low temperature such as 0.2 sharpens the probability distribution toward the most likely next characters, while a higher temperature such as 1.1 flattens the distribution for more varied and inventive output.
+
+Question: How does TinyGPT sample the next character?
+Answer: After dividing the last-step logits by temperature and applying softmax to obtain probabilities, TinyGPT draws one token index from the distribution using torch.multinomial and appends it to the running context tensor.
+
+Question: What is the role of backend/server.py?
+Answer: backend/server.py is a FastAPI inference server that loads vocab.json and gpt_model.pt once during application lifespan startup, serves the static frontend files, exposes a health check endpoint, and handles text generation requests.
+
+Question: How does server.py handle unknown characters in a user prompt?
+Answer: Before encoding a prompt, server.py filters out any character not present in the trained stoi dictionary so unknown symbols never trigger a KeyError during inference.
+
+Question: What endpoints does the TinyGPT FastAPI server expose?
+Answer: The server exposes GET / to serve index.html, GET /health to report device and model metadata, and POST /generate to accept a prompt, max_new_tokens, and temperature and return generated text.
+
+Question: How can TinyGPT learn from new prompts over time?
+Answer: Incoming prompts and responses can be appended to data/learned_prompts.txt during inference and combined with data/input.txt when running train.py in fine-tuning mode with a lower learning rate.
+
+Question: What is the difference between training from scratch and fine-tuning?
+Answer: Training from scratch initializes random weights and runs for thousands of iterations at a standard learning rate, whereas fine-tuning loads existing checkpoint weights and trains for fewer steps at a smaller learning rate to adapt to new examples without erasing prior patterns.
+
+Question: How do I start the TinyGPT web server locally?
+Answer: Activate your Python virtual environment, ensure checkpoints/gpt_model.pt and checkpoints/vocab.json exist, and run uvicorn backend.server:app --reload from the project root directory.
+
+Question: How do I train TinyGPT faster on a CPU?
+Answer: On a CPU without CUDA acceleration, you can lower N_EMBD, N_HEAD, N_LAYER, BLOCK_SIZE, and MAX_ITERS in backend/train.py to verify the pipeline quickly before running a longer training session.
+
+Question: What is a Transformer?
+Answer: A Transformer is a neural network architecture built around self-attention mechanisms that weigh relationships between all tokens in a context window in parallel rather than processing sequences strictly one step at a time like a recurrent network.
+
+Question: What is the difference between an encoder and a decoder Transformer?
+Answer: An encoder Transformer allows every token to attend bidirectionally to both past and future tokens for representation tasks, while a decoder-only Transformer uses causal masking so each token attends only to earlier tokens for autoregressive text generation.
+
+Question: What are embeddings in a language model?
+Answer: Embeddings are dense, learnable vectors of floating-point numbers that represent discrete tokens or sequence positions in continuous space so neural network layers can compute similarity and context.
+
+Question: What is overfitting in machine learning?
+Answer: Overfitting occurs when a model memorizes specific examples and noise in the training data so closely that its training loss keeps falling while its validation loss rises on unseen text.
+
+Question: How does dropout reduce overfitting?
+Answer: Dropout randomly zeroes a fraction of activations during training so the network cannot rely on any single pathway and must learn redundant, generalizable representations.
+
+Question: What are logits?
+Answer: Logits are the raw, unnormalized prediction scores output by the final linear layer of a neural network before softmax converts them into probabilities that sum to one.
+
+Question: What is cross-entropy loss?
+Answer: Cross-entropy loss measures the distance between the predicted probability distribution over the vocabulary and the true target token, penalizing confident wrong predictions heavily.
+
+Question: Why do we call optimizer.zero_grad(set_to_none=True) before backward()?
+Answer: PyTorch accumulates gradients by default across backward passes, so zero_grad clears stale gradients from the previous training step before computing fresh gradients for the current batch.
+
+Question: What does loss.backward() do?
+Answer: loss.backward() traverses the computation graph in reverse using automatic differentiation to compute the gradient of the loss with respect to every trainable parameter in the model.
+
+Question: What does optimizer.step() do?
+Answer: optimizer.step() updates every trainable weight and bias in the model using the gradients computed during loss.backward() and the learning rate schedule managed by AdamW.
+
+Question: What is autoregressive generation?
+Answer: Autoregressive generation means generating a sequence one token at a time, feeding each newly sampled token back into the model's input context to predict the following token.
+
+Question: Why is @torch.no_grad() used during evaluation and generation?
+Answer: The torch.no_grad decorator disables autograd tracking during inference and validation, reducing memory consumption and speeding up forward passes when gradients are not needed.
+
+Question: What is the purpose of model.eval()?
+Answer: Calling model.eval() switches layers like Dropout into inference mode so behavior is deterministic and dropout is turned off while evaluating loss or generating text.
+
+Question: Hello, who are you?
+Answer: I am TinyGPT, a compact character-level Transformer trained locally in PyTorch to generate text and answer questions from my training corpus.
+
+Question: Can you explain how you work in one sentence?
+Answer: I read your prompt character by character, pass the token and position embeddings through causal self-attention blocks, and sample the next most likely character repeatedly until your response is complete.
+
+Question: What frameworks and libraries power TinyGPT?
+Answer: TinyGPT is powered by PyTorch for tensor operations and neural network training, FastAPI and Uvicorn for the backend REST API, Pydantic for request validation, and vanilla HTML, CSS, and JavaScript for the web interface.
+
+Question: Why are my answers sometimes repetitive or nonsensical?
+Answer: Small character-level models trained for few iterations or with very low temperature can repeat loops, while very high temperature can introduce spelling noise; training longer on clean Q&A data and setting temperature around 0.6 to 0.8 improves coherence.
+
+Question: What happens if I leave the prompt blank?
+Answer: When the prompt is empty, server.py initializes a single starting token tensor of zeros and lets TinyGPT generate new text freely from scratch.
+
+Question: How can I improve TinyGPT's answer quality?
+Answer: You can improve answer quality by expanding data/input.txt with clean Question and Answer pairs, logging real prompts in data/learned_prompts.txt, fine-tuning the model, and scaling up embedding size and training steps.
+
+Question: What is machine learning?
+Answer: Machine learning is a branch of artificial intelligence where algorithms learn patterns and rules from data to make predictions or decisions without being explicitly programmed for every case.
+
+Question: What is deep learning?
+Answer: Deep learning is a subset of machine learning that uses multi-layer neural networks to learn hierarchical representations from large or complex datasets such as text, images, and audio.
+
+Question: What is supervised learning?
+Answer: Supervised learning trains a model on input-output pairs so it learns a mapping from inputs to target labels or values.
+
+Question: What is self-supervised learning?
+Answer: Self-supervised learning creates training targets automatically from raw unlabeled data—such as predicting the next character or next token in a sequence—allowing models to learn from large text corpora.
+
+Question: What is a neural network?
+Answer: A neural network is a computing system made of interconnected layers of linear transformations and non-linear activation functions that transform input features into useful outputs.
+
+Question: What is an activation function?
+Answer: An activation function introduces non-linearity into a neural network so it can model complex relationships rather than acting purely as a linear function.
+
+Question: What is ReLU?
+Answer: ReLU stands for Rectified Linear Unit and outputs max(0, x), keeping positive values unchanged and setting negative values to zero.
+
+Question: What is GELU?
+Answer: GELU stands for Gaussian Error Linear Unit and is a smooth activation function that weights inputs according to their probability under a standard normal distribution, widely used in modern Transformers.
+
+Question: What is softmax?
+Answer: Softmax converts a vector of raw numbers or logits into a probability distribution where every value is between zero and one and all values sum to one.
+
+Question: What is gradient descent?
+Answer: Gradient descent is an optimization algorithm that iteratively adjusts model parameters in the direction opposite to the gradient of the loss function to reduce prediction error.
+
+Question: What is stochastic gradient descent?
+Answer: Stochastic gradient descent updates model parameters using gradients estimated from a single example or a small mini-batch rather than computing gradients across the entire dataset at once.
+
+Question: What is Adam?
+Answer: Adam is an adaptive optimization algorithm that tracks first-moment estimates of gradients and second-moment estimates of squared gradients to adjust per-parameter step sizes during training.
+
+Question: What is weight decay?
+Answer: Weight decay adds a penalty proportional to the squared magnitude of weights during optimization to encourage smaller weights and reduce overfitting.
+
+Question: What is a learning rate?
+Answer: The learning rate is a hyperparameter that controls how large each parameter update step is along the negative gradient; too high can cause instability, while too low makes training slow.
+
+Question: What is a batch size?
+Answer: Batch size is the number of training examples processed together in a single forward and backward pass before updating model parameters.
+
+Question: What is an epoch?
+Answer: One epoch represents a complete pass through the entire training dataset.
+
+Question: What is underfitting?
+Answer: Underfitting happens when a model is too simple or trained for too few steps to capture underlying patterns in the data, resulting in high error on both training and validation data.
+
+Question: What is regularization?
+Answer: Regularization refers to techniques such as weight decay, dropout, and early stopping that help prevent a model from overfitting and improve generalization to new data.
+
+Question: What is LayerNorm?
+Answer: Layer normalization normalizes activations across the feature dimension for each individual example independently, stabilizing training and smoothing gradient flow.
+
+Question: What is BatchNorm?
+Answer: Batch normalization normalizes activations across the batch dimension for each feature channel, which works well in many vision models but is less common than LayerNorm in sequence Transformers.
+
+Question: What is a residual connection?
+Answer: A residual or skip connection adds a layer's input directly to its output so gradients have a direct path backward through deep stacks of layers.
+
+Question: What are queries, keys, and values in attention?
+Answer: In self-attention, each token produces a query vector representing what it is looking for, a key vector representing what it offers to match against, and a value vector carrying the information to aggregate when matched.
+
+Question: What is positional encoding?
+Answer: Positional encoding provides sequence order information to a Transformer because self-attention itself treats token sets permutation-equivariantly without built-in order awareness.
+
+Question: What is a context window?
+Answer: A context window is the maximum span of preceding tokens or characters a language model can condition on when predicting the next token.
+
+Question: What is subword tokenization?
+Answer: Subword tokenization splits text into frequent character sequences or word pieces—such as Byte-Pair Encoding—balancing vocabulary size against sequence length.
+
+Question: What is Byte-Pair Encoding?
+Answer: Byte-Pair Encoding is a data compression and tokenization algorithm that iteratively merges the most frequent adjacent symbol pairs to build a subword vocabulary.
+
+Question: What is perplexity?
+Answer: Perplexity is an evaluation metric for language models equal to the exponent of average cross-entropy loss, measuring how uncertain the model is when predicting the next token.
+
+Question: What is greedy decoding?
+Answer: Greedy decoding always picks the single highest-probability token at each generation step, producing deterministic output that can sometimes become repetitive.
+
+Question: What is top-k sampling?
+Answer: Top-k sampling restricts token selection to the k most probable tokens at each step, filtering out long-tail noise while still allowing diversity.
+
+Question: What is top-p sampling?
+Answer: Top-p or nucleus sampling chooses from the smallest set of top tokens whose cumulative probability meets or exceeds a threshold p.
+
+Question: What is zero-shot prompting?
+Answer: Zero-shot prompting asks a model to perform a task directly from instructions or a prompt without providing worked examples in the prompt itself.
+
+Question: What is few-shot prompting?
+Answer: Few-shot prompting includes a small number of input-output examples inside the prompt to show the model the desired format or pattern before asking it to complete a new case.
+
+Question: What is fine-tuning in deep learning?
+Answer: Fine-tuning continues training a pre-trained or previously trained model on a narrower or updated dataset so its weights adapt to new domains, tasks, or formats.
+
+Question: What is transfer learning?
+Answer: Transfer learning reuses knowledge or representations learned on one task or dataset to accelerate learning and improve performance on a related task.
+
+Question: What is retrieval-augmented generation?
+Answer: Retrieval-augmented generation retrieves relevant passages from an external knowledge base or documents and provides them as context so a model can ground its answers in specific sources.
+
+Question: What is hallucination in language models?
+Answer: Hallucination occurs when a language model generates fluent, plausible-sounding statements that are unsupported by its training data or factually incorrect.
+
+Question: What is PyTorch?
+Answer: PyTorch is an open-source deep learning framework in Python known for dynamic computation graphs, tensor operations, automatic differentiation, and GPU acceleration.
+
+Question: What is a tensor in PyTorch?
+Answer: A tensor is a multi-dimensional array in PyTorch similar to a NumPy ndarray that can run on CPUs or GPUs and track gradients for automatic differentiation.
+
+Question: What is CUDA?
+Answer: CUDA is NVIDIA's parallel computing platform and programming model that allows PyTorch tensors and neural network computations to run fast on compatible GPUs.
+
+Question: What is a state_dict in PyTorch?
+Answer: A state_dict is a Python dictionary mapping each layer with learnable parameters in a PyTorch module to its corresponding parameter tensor.
+
+Question: What is FastAPI?
+Answer: FastAPI is a modern, high-performance Python web framework for building APIs using standard Python type hints and Pydantic data validation.
+
+Question: What is Uvicorn?
+Answer: Uvicorn is an ASGI web server implementation for Python commonly used to run FastAPI applications asynchronously.
+
+Question: What is Pydantic?
+Answer: Pydantic is a Python data validation and settings library that validates and parses request and configuration data using type annotations.
+
+Question: What is a REST API?
+Answer: A REST API is a web interface that uses standard HTTP methods such as GET and POST and structured formats like JSON to exchange data between clients and servers.
+
+Question: What is HTTP GET?
+Answer: HTTP GET is a request method used to retrieve data or resources from a server without modifying server state.
+
+Question: What is HTTP POST?
+Answer: HTTP POST is a request method used to send data to a server, often to create a resource or trigger processing such as running model inference.
+
+Question: What is JSON?
+Answer: JSON stands for JavaScript Object Notation and is a lightweight, text-based data interchange format using key-value pairs, arrays, numbers, strings, booleans, and null values.
+
+Question: What is HTML?
+Answer: HTML stands for HyperText Markup Language and defines the structure and semantic elements of a web page.
+
+Question: What is CSS?
+Answer: CSS stands for Cascading Style Sheets and controls the visual presentation, layout, typography, colors, and responsive behavior of web pages.
+
+Question: What is JavaScript?
+Answer: JavaScript is the programming language of the web browser used to add interactivity, handle events, update the DOM, and communicate asynchronously with APIs via fetch.
+
+Question: What is the DOM?
+Answer: The Document Object Model is a structured tree representation of an HTML document in the browser that scripts can read and update dynamically.
+
+Question: What is asynchronous programming in JavaScript?
+Answer: Asynchronous programming uses promises, async, and await so operations like network requests can run without freezing the user interface while waiting for a response.
+
+Question: What is Git?
+Answer: Git is a distributed version control system that tracks changes to source code over time, supports branches, and enables collaboration and history inspection.
+
+Question: What is GitHub?
+Answer: GitHub is a web-based hosting platform for Git repositories that provides code storage, pull requests, issues, documentation, and project collaboration tools.
+
+Question: What is a virtual environment in Python?
+Answer: A virtual environment is an isolated Python installation directory with its own packages so dependencies for one project do not conflict with other projects or system packages.
+
+Question: What is recursion in programming?
+Answer: Recursion is a programming technique where a function calls itself on smaller subproblems until it reaches a base case that stops the recursion.
+
+Question: What is a hash function?
+Answer: A hash function takes input data of arbitrary size and maps it to a fixed-size output value, widely used in hash tables, caching, and data integrity checks.
+
+Question: What is time complexity?
+Answer: Time complexity describes how the number of operations or runtime of an algorithm grows as the input size increases, often expressed in Big O notation.
+
+Question: What is Big O notation?
+Answer: Big O notation describes the upper-bound growth rate of an algorithm's runtime or memory usage relative to input size as inputs grow large.
+
+Question: What is a binary search?
+Answer: Binary search is an algorithm for finding a target value in a sorted array by repeatedly halving the search interval in O(log n) time.
+
+Question: What is a hash table?
+Answer: A hash table is a data structure that stores key-value pairs using a hash function to compute bucket indices for fast average-case lookup, insertion, and deletion.
+
+Question: What is a database index?
+Answer: A database index is a data structure—such as a B-tree—that speeds up row lookups on indexed columns at the cost of extra storage and write overhead.
+
+Question: What is SQL?
+Answer: SQL stands for Structured Query Language and is used to define, query, insert, update, and manage relational database data.
+
+Question: What is an API rate limit?
+Answer: A rate limit restricts how many requests a client can make to an API within a given time window to protect server stability and fair usage.
+
+Question: What is unit testing?
+Answer: Unit testing verifies individual functions or small components in isolation to ensure each unit behaves as expected under normal and edge inputs.
+
+Question: What is debugging?
+Answer: Debugging is the systematic process of reproducing, isolating, and fixing defects or unexpected behavior in software.
+
+Question: How do you read a Python traceback?
+Answer: Read a Python traceback from the bottom up to find the exact exception type and message, then trace upward through the file names and line numbers to see the call path that led there.
+
+Question: What is a NameError in Python?
+Answer: A NameError occurs in Python when code references a variable, function, or module name that has not been defined in the current or enclosing scope.
+
+Question: What is a KeyError in Python?
+Answer: A KeyError occurs when trying to access a dictionary key that does not exist in that dictionary.
+
+Question: What is a FileNotFoundError in Python?
+Answer: A FileNotFoundError occurs when an operation attempts to open a file or directory path that does not exist on disk.
+
+Question: What is an environment variable?
+Answer: An environment variable is a dynamic key-value pair in the operating system environment that processes can read for configuration such as paths, ports, or feature flags.
+
+Question: What is HTTP status code 200?
+Answer: HTTP status code 200 means OK—the request succeeded and the server returned the requested response.
+
+Question: What is HTTP status code 404?
+Answer: HTTP status code 404 means Not Found—the server could not find a resource matching the requested URL.
+
+Question: What is HTTP status code 500?
+Answer: HTTP status code 500 means Internal Server Error—an unexpected error occurred on the server while handling the request.
+
+Question: What is HTTP status code 503?
+Answer: HTTP status code 503 means Service Unavailable—the server or a required component such as a model is temporarily not ready to handle the request.
+
+Question: What is latency in a web application?
+Answer: Latency is the time elapsed between sending a request and receiving a response, often measured in milliseconds.
+
+Question: What is throughput?
+Answer: Throughput is the amount of work or number of requests a system can process within a given period of time.
+
+Question: What is data preprocessing?
+Answer: Data preprocessing cleans, normalizes, formats, and prepares raw data so models or pipelines can consume it reliably.
+
+Question: What is a train-test split?
+Answer: A train-test split divides data into a training set used to fit parameters and a held-out test set used to evaluate performance on unseen data.
+
+Question: What is bias-variance tradeoff?
+Answer: The bias-variance tradeoff balances error from overly simplistic assumptions (bias) against error from sensitivity to training noise or fluctuations (variance).
+
+Question: What is gradient clipping?
+Answer: Gradient clipping caps gradient norms or values before an optimizer step to prevent exploding gradients during training.
+
+Question: What is early stopping?
+Answer: Early stopping halts training when validation performance stops improving so the model does not overfit further.
+
+Question: What is a hyperparameter?
+Answer: A hyperparameter is a configuration setting chosen before training—such as learning rate, batch size, number of layers, or context length—rather than learned from data.
+
+Question: What is a parameter in a neural network?
+Answer: A parameter is a learnable weight or bias tensor inside a model that gets updated during training via backpropagation and optimization.
+
+Question: What is inference?
+Answer: Inference is running a trained model forward on new inputs to make predictions or generate outputs without updating model weights.
+
+Question: What is a checkpoint?
+Answer: A checkpoint is a saved snapshot of model weights—and optionally optimizer state or metadata—written to disk so training can be resumed or used for inference later.
+
+Question: What is a seed in random number generation?
+Answer: A random seed initializes pseudo-random number generators to a known state so random sampling and weight initialization can be reproduced.
+
+Question: What is determinism in machine learning?
+Answer: Determinism means producing the same outputs for the same inputs, seed, hardware, and code path across repeated runs.
+
+Question: What is a sequence-to-sequence model?
+Answer: A sequence-to-sequence model maps an input sequence of variable length to an output sequence, commonly using encoder and decoder components.
+
+Question: What is masked self-attention?
+Answer: Masked self-attention blocks positions from attending to disallowed tokens—such as future positions in autoregressive language modeling or padding tokens.
+
+Question: What is scaled dot-product attention?
+Answer: Scaled dot-product attention computes compatibility scores between queries and keys via dot products, divides by the square root of the key dimension, applies softmax, and multiplies by values.
+
+Question: What is an embedding dimension?
+Answer: The embedding dimension is the vector size used to represent each token and hidden state inside the model.
+
+Question: How does temperature 0.1 differ from temperature 1.4?
+Answer: At temperature 0.1, probabilities concentrate sharply on top predictions for more consistent text, whereas at temperature 1.4, probabilities spread more evenly for riskier and more varied characters.
+
+Question: Why does TinyGPT have a character limit on prompts?
+Answer: Limiting prompt length keeps request payloads bounded, prevents excessive memory use on the server, and ensures generation stays responsive.
+
+Question: What happens when you click Clear in the TinyGPT studio?
+Answer: Clicking Clear resets the output panel, cancels any active generation request or typing animation, clears metadata, and disables the Copy button until new text is generated.
+
+Question: What happens when you click Copy Text in the TinyGPT studio?
+Answer: Clicking Copy Text copies the generated full text to the system clipboard and briefly shows a confirmation state on the button.
+
+Question: How can I add my own custom facts to TinyGPT?
+Answer: Append clear Question and Answer entries in the same format to data/input.txt or data/learned_prompts.txt, then train or fine-tune the model so it learns those patterns.
+
+Question: Why should I remove bad responses before fine-tuning?
+Answer: Fine-tuning on garbled or off-topic responses teaches the model to imitate those mistakes, whereas keeping clean examples reinforces clearer phrasing.
+
+Question: Can TinyGPT browse the live web on its own?
+Answer: No, TinyGPT runs locally on your saved training text and learned prompts and does not query live internet search engines during inference.
+
+Question: What is the difference between a character model and a word model?
+Answer: A character model predicts individual characters and builds words from character sequences, while a word model treats whole words as atomic vocabulary units.
+
+Question: What advantages does a decoder-only architecture have for text generation?
+Answer: A decoder-only architecture naturally models left-to-right conditional probability p(x_t | x_<t), making it straightforward and direct for autoregressive text continuation.
+
+Question: Why do we use dropout only during training?
+Answer: During training, dropout forces robustness by randomly dropping units, whereas during inference we want full deterministic capacity without random omissions.
+
+Question: What is automatic differentiation?
+Answer: Automatic differentiation computes exact derivatives of functions represented as computation graphs by systematically applying the chain rule.
+
+Question: What is a computation graph?
+Answer: A computation graph represents mathematical operations and data dependencies as nodes and edges so gradients can be propagated systematically.
+
+Question: What is a linear layer?
+Answer: A linear or dense layer computes an affine transformation y = xW^T + b mapping input features to output features.
+
+Question: What is a tensor shape in PyTorch?
+Answer: A tensor shape is a tuple of integers indicating the size along each dimension, such as (batch_size, sequence_length, embedding_dim).
+
+Question: Why is lower-triangular masking shaped like a staircase of ones?
+Answer: Row i represents position i and column j represents position j; keeping entries where j <= i allows position i to look only at current and earlier positions.
+
+Question: How does saving checkpoints help during long training?
+Answer: Checkpoints preserve progress on disk so if training stops early or you want to test or fine-tune a snapshot later, you do not lose the learned weights.
+
+Question: What is a prompt in generative AI?
+Answer: A prompt is the input text or prefix provided to a generative model to guide or initiate its output generation.
+
+Question: How can I make TinyGPT answers sound more consistent?
+Answer: Use a consistent Question and Answer format in your training data, keep temperature moderate around 0.5 to 0.7, and train for enough steps for the model to stabilize.
+
+Question: What is the purpose of /health in backend/server.py?
+Answer: The /health endpoint lets clients and monitoring checks verify that the server is running and inspect active device, vocabulary size, and context window size.
+
+Question: Why does startup check whether learned_prompts.txt changed?
+Answer: Comparing a hash of learned_prompts.txt avoids unnecessary retraining on unchanged restarts while automatically triggering a quick fine-tune when new prompts are added.

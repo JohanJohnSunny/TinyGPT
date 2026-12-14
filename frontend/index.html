@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TinyGPT: a character-level Q&amp;A &amp; text generator</title>
+  <title>TinyGPT: a character-level Shakespeare generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#overview">TinyGPT <small>Char-Level Transformer · v1.1</small></a>
+    <a class="brand" href="#overview">TinyGPT <small>Char-Level Transformer · v1.0</small></a>
     <nav aria-label="Sections">
       <a href="#overview">Overview</a>
       <a href="#how">How It Works</a>
@@ -21,16 +21,16 @@
 
   <main>
     <section id="overview" class="hero">
-      <h1 class="rise">Text and answers, predicted one character at a time.</h1>
-      <p class="lede rise">TinyGPT is a small decoder-only Transformer written in PyTorch and trained from scratch on custom Q&amp;A and text data in <code>input.txt</code>. It uses no external API and logs new prompts so you can fine-tune it over time.</p>
+      <h1 class="rise">Shakespeare, guessed one character at a time.</h1>
+      <p class="lede rise">TinyGPT is a small decoder-only Transformer, written in PyTorch and trained from scratch on the plays in <code>input.txt</code>. It uses no external API and no pre-trained weights. Expect the shape of a play more than the sense of one.</p>
       <div class="rise buttons">
         <a class="btn primary" href="#studio">Open the Studio ↓</a>
         <a class="btn" href="#how">Read Architecture ↓</a>
       </div>
       <dl class="specimen rise">
-        <div><dt>Character-Level Vocab</dt><dd id="spec-vocab">Dynamic symbols</dd></div>
-        <div><dt>Causal Self-Attention</dt><dd id="spec-context">Masked attention window</dd></div>
-        <div><dt>Prompt Fine-Tuning</dt><dd>Logs prompts for retraining</dd></div>
+        <div><dt>Character-Level Vocab</dt><dd>65 symbols</dd></div>
+        <div><dt>Causal Self-Attention</dt><dd>2 layers, 4 heads, 64-char context</dd></div>
+        <div><dt>Next-Token Sampling</dt><dd>about 0.42M parameters</dd></div>
       </dl>
     </section>
 
@@ -41,8 +41,8 @@
           <span class="num">01</span>
           <h3>Character Tokenization</h3>
           <p>Every distinct character gets an integer. <code>stoi</code> encodes text into a tensor and <code>itos</code> decodes it. There are no subword (BPE) tokens.</p>
-          <div class="sorts" aria-label="Question: maps each character to an integer ID">
-            <b>Q<small>30</small></b><b>u<small>58</small></b><b>e<small>42</small></b><b>r<small>55</small></b><b>y<small>62</small></b><b>:<small>10</small></b>
+          <div class="sorts" aria-label="ROMEO: encodes to 30, 27, 25, 17, 27, 10">
+            <b>R<small>30</small></b><b>O<small>27</small></b><b>M<small>25</small></b><b>E<small>17</small></b><b>O<small>27</small></b><b>:<small>10</small></b>
           </div>
         </li>
         <li class="reveal">
@@ -56,8 +56,8 @@
         </li>
         <li class="reveal">
           <span class="num">03</span>
-          <h3>Sampling &amp; Prompt Learning</h3>
-          <p>Logits at the final step are scaled by <code>temperature</code> and sampled via <code>softmax</code>. Submitted prompts are saved to <code>learned_prompts.txt</code> for fine-tuning.</p>
+          <h3>Temperature-Scaled Sampling</h3>
+          <p>The last position’s logits are divided by <code>temperature</code> and passed through <code>softmax</code>. <code>torch.multinomial</code> draws one character, appends it, and repeats.</p>
           <pre class="mask">p = softmax(z / T)</pre>
         </li>
       </ol>
@@ -67,22 +67,21 @@
       <h2>Live Studio</h2>
       <div class="studio">
         <form id="controls">
-          <label for="prompt-input">Question or opening prompt</label>
-          <textarea id="prompt-input" rows="5" maxlength="2000" placeholder="Question: What is TinyGPT?&#10;Answer:"></textarea>
-          <p id="context-hint" class="hint">The model sees up to its trained context window. Unknown characters are dropped.</p>
+          <label for="prompt-input">Opening lines (optional)</label>
+          <textarea id="prompt-input" rows="5" maxlength="2000" placeholder="ROMEO:"></textarea>
+          <p class="hint">The model sees only the last 64 characters. Unknown characters are dropped.</p>
           <div class="chips">
-            <button type="button" class="chip" data-prompt="Question: What is TinyGPT?&#10;Answer:">What is TinyGPT?</button>
-            <button type="button" class="chip" data-prompt="Question: How does causal masking work?&#10;Answer:">Causal Masking</button>
-            <button type="button" class="chip" data-prompt="Question: ">New Question</button>
+            <button type="button" class="chip" data-prompt="First Citizen:&#10;">First Citizen</button>
+            <button type="button" class="chip" data-prompt="KING RICHARD III:&#10;">King Richard III</button>
             <button type="button" class="chip" data-prompt="">Blank Seed</button>
           </div>
 
-          <label for="tokens-slider">Max New Tokens <output id="tokens-value">200</output></label>
-          <input id="tokens-slider" type="range" min="20" max="1000" step="10" value="200">
+          <label for="tokens-slider">Max New Tokens <output id="tokens-value">300</output></label>
+          <input id="tokens-slider" type="range" min="20" max="1000" step="10" value="300">
 
-          <label for="temp-slider">Temperature <output id="temp-value">0.65</output></label>
-          <input id="temp-slider" type="range" min="0.10" max="1.50" step="0.05" value="0.65" aria-describedby="temp-help">
-          <p id="temp-help" class="hint">0.3 = focused answers, 0.65 = balanced Q&amp;A, 1.2 = inventive</p>
+          <label for="temp-slider">Temperature <output id="temp-value">0.80</output></label>
+          <input id="temp-slider" type="range" min="0.10" max="1.50" step="0.05" value="0.80" aria-describedby="temp-help">
+          <p id="temp-help" class="hint">0.3 = predictable, 0.8 = balanced, 1.3 = inventive</p>
 
           <button id="generate-btn" class="btn primary">Generate Text</button>
         </form>

@@ -69,7 +69,7 @@ input[type=range] { width: 100%; accent-color: var(--ink); }
 .folio-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .7rem 1rem; border-bottom: 3px double var(--rule); }
 #meta-info { margin-right: auto; font: .75rem var(--mono); color: var(--muted); }
 #output-box { flex: 1; height: 34rem; overflow: auto; margin: 0; padding: 1.5rem clamp(1rem, 4vw, 2.5rem); white-space: pre-wrap; overflow-wrap: anywhere; font: 1.1rem/1.7 var(--serif); }
-#output-box:empty::before { content: "Choose an opening or leave it blank, then select Generate Text."; color: var(--muted); font-style: italic; }
+#output-box:empty::before { content: "Choose a question or leave it blank, then select Generate Text."; color: var(--muted); font-style: italic; }
 .prompt-part { font-weight: 600; }
 .gen-part { color: var(--accent); }
 .error { font-family: var(--sans); font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; display: block; }

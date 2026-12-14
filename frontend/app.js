@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const promptInput = $("prompt-input"), tokens = $("tokens-slider"), temp = $("temp-slider");
 const generateBtn = $("generate-btn"), copyBtn = $("copy-btn"), clearBtn = $("clear-btn");
 const output = $("output-box"), meta = $("meta-info"), announce = $("announce"), badge = $("status-badge");
+const contextHint = $("context-hint"), specVocab = $("spec-vocab"), specContext = $("spec-context");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let fullText = "";
 let frame = 0;          // active typewriter frame
@@ -135,6 +136,15 @@ async function checkHealth() {
     if (res.ok && data.status === "ok" && data.device) {
       label = `Ready · ${data.device.toUpperCase()}`;
       state = "ready";
+      if (data.vocab_size && specVocab) {
+        specVocab.textContent = `${data.vocab_size} symbols`;
+      }
+      if (data.block_size) {
+        if (specContext) specContext.textContent = `${data.block_size}-char context window`;
+        if (contextHint) {
+          contextHint.textContent = `The model sees only the last ${data.block_size} characters. Unknown characters are dropped.`;
+        }
+      }
     }
   } catch { /* stays offline */ }
   badge.className = `status ${state}`;

@@ -72,5 +72,5 @@
   "n_head": 4,
   "n_layer": 2,
   "dropout": 0.2,
-  "learned_prompts_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  "learned_prompts_hash": "02fd637158b6c4f431d5e65b507c77d758b0dec005ad766f23da03f0a8d54ae5"
 }

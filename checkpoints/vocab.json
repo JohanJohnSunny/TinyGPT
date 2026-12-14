@@ -68,9 +68,8 @@
   ],
   "vocab_size": 65,
   "n_embd": 128,
-  "block_size": 64,
+  "block_size": 128,
   "n_head": 4,
   "n_layer": 2,
-  "dropout": 0.2,
-  "learned_prompts_hash": "02fd637158b6c4f431d5e65b507c77d758b0dec005ad766f23da03f0a8d54ae5"
+  "dropout": 0.2
 }
